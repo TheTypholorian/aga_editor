@@ -1,10 +1,11 @@
 package net.typho.aga_editor.window.editor.styling
 
-import net.typho.compilation_util.lexer.JavaLexer
-import net.typho.compilation_util.lexer.Keyword
-import net.typho.compilation_util.lexer.LexerToken
+import net.typho.compilation_util.lexer.*
 import net.typho.compilation_util.parser.JavaParser
-import net.typho.compilation_util.parser.ParserNode
+import net.typho.compilation_util.parser.JpAnnotation
+import net.typho.compilation_util.parser.JpField
+import net.typho.compilation_util.parser.JpFile
+import net.typho.compilation_util.parser.JpMethod
 import net.typho.parsing_util.StringView
 import java.text.AttributedCharacterIterator
 import java.text.AttributedString
@@ -13,9 +14,9 @@ open class JavaCompilerStyling : Styling {
     @JvmField
     protected val lexer = JavaLexer()
     @JvmField
-    protected val tokens = mutableListOf<LexerToken>()
+    protected val tokens = mutableListOf<JlToken>()
     @JvmField
-    protected var parsed: ParserNode.File? = null
+    protected var parsed: JpFile? = null
 
     override fun update(text: CharSequence, defaultAttributes: Map<AttributedCharacterIterator.Attribute, Any>): List<AttributedCharacterIterator> {
         tokens.clear()
@@ -53,17 +54,17 @@ open class JavaCompilerStyling : Styling {
                             }
                         }
 
-                        fun style(anno: ParserNode.Annotation) {
+                        fun style(anno: JpAnnotation) {
                             anno.type.path.tokens.forEach { style(it.text.range, Styling.annotations) }
                         }
 
                         tokens.forEach { token ->
                             when (token) {
-                                is LexerToken.Comment -> Styling.comments
-                                is LexerToken.Error -> Styling.error
-                                is LexerToken.Keyword -> Styling.keywords
-                                is LexerToken.Number -> Styling.numbers
-                                is LexerToken.Punctuation -> when (token.char) {
+                                is JlComment -> Styling.comments
+                                is JlError -> Styling.error
+                                is JlKeyword -> Styling.keywords
+                                is JlNumber -> Styling.numbers
+                                is JlPunctuation -> when (token.char) {
                                     '(' -> Styling.brackets[(parenthesesInc++) % Styling.brackets.size]
                                     ')' -> Styling.brackets[((parenthesesInc - 1).coerceAtLeast(0).also { parenthesesInc = it }) % Styling.brackets.size]
 
@@ -78,7 +79,7 @@ open class JavaCompilerStyling : Styling {
 
                                     else -> null
                                 }
-                                is LexerToken.Text -> Styling.strings
+                                is JlText -> Styling.strings
                                 else -> null
                             }?.let { style(token.text.range, it) }
                         }
@@ -88,18 +89,18 @@ open class JavaCompilerStyling : Styling {
                                 cls.annotations.forEach { style(it) }
 
                                 for (attribute in cls.attributes) {
-                                    if (attribute is ParserNode.WithAnnotations) {
+                                    if (attribute is JpWithAnnotations) {
                                         attribute.annotations.forEach { style(it) }
                                     }
 
                                     when (attribute) {
-                                        is ParserNode.Field -> {
+                                        is JpField -> {
                                             style(
                                                 attribute.name.text.range,
-                                                if (attribute.modifiers.any { it.type == Keyword.STATIC }) Styling.staticProperty else Styling.instanceProperty
+                                                if (attribute.modifiers.any { it.type == KeywordType.STATIC }) Styling.staticProperty else Styling.instanceProperty
                                             )
                                         }
-                                        is ParserNode.Method -> {
+                                        is JpMethod -> {
                                             style(attribute.name.text.range, Styling.methodDef)
                                         }
                                     }
@@ -118,23 +119,23 @@ open class JavaCompilerStyling : Styling {
 
     open class JavaTokenCharacterIterator(
         text: CharSequence,
-        tokens: List<LexerToken>,
+        tokens: List<JlToken>,
         @JvmField
         val tokenOffset: Int,
         @JvmField
         val defaultAttributes: Map<AttributedCharacterIterator.Attribute, Any>
-    ) : TokenCharacterIterator<LexerToken>(text, tokens) {
-        override val LexerToken.range: IntRange
+    ) : TokenCharacterIterator<JlToken>(text, tokens) {
+        override val Jlrange: IntRange
             get() = (text.range.first + tokenOffset)..(text.range.last + tokenOffset)
-        override val LexerToken.attributes: Map<AttributedCharacterIterator.Attribute, Any>
+        override val Jlattributes: Map<AttributedCharacterIterator.Attribute, Any>
             get() = when (this) {
-                is LexerToken.Comment -> Styling.comments
-                is LexerToken.Error -> Styling.error
-                is LexerToken.Identifier -> Styling.methodDef
-                is LexerToken.Keyword -> Styling.keywords
-                is LexerToken.Number -> Styling.numbers
-                is LexerToken.Punctuation -> Styling.brackets[0] // TODO
-                is LexerToken.Text -> Styling.strings
+                is JlComment -> Styling.comments
+                is JlError -> Styling.error
+                is JlIdentifier -> Styling.methodDef
+                is JlKeyword -> Styling.keywords
+                is JlNumber -> Styling.numbers
+                is JlPunctuation -> Styling.brackets[0] // TODO
+                is JlText -> Styling.strings
             }
 
         override fun clone() = JavaTokenCharacterIterator(text, tokens.toList(), tokenOffset, defaultAttributes.toMap())

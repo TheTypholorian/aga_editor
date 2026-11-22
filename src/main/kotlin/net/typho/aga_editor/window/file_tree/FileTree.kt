@@ -1,16 +1,11 @@
 package net.typho.aga_editor.window.file_tree
 
 import net.typho.aga_editor.window.property
-import java.awt.Component
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
-import java.nio.file.ClosedWatchServiceException
-import java.nio.file.FileSystems
 import java.nio.file.Path
 import javax.swing.JTree
 import javax.swing.SwingUtilities
-import javax.swing.tree.DefaultTreeCellRenderer
-import javax.swing.tree.TreeCellRenderer
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 
