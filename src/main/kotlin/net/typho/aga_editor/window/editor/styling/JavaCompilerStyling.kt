@@ -1,27 +1,25 @@
 package net.typho.aga_editor.window.editor.styling
 
-import net.typho.compilation_util.lexer.*
-import net.typho.compilation_util.parser.JavaParser
-import net.typho.compilation_util.parser.JpAnnotation
-import net.typho.compilation_util.parser.JpField
-import net.typho.compilation_util.parser.JpFile
-import net.typho.compilation_util.parser.JpMethod
+import net.typho.compilation_util.java.lexer.*
+import net.typho.compilation_util.java.java.parser.JpAnnotation
+import net.typho.compilation_util.java.java.parser.JpField
+import net.typho.compilation_util.java.java.parser.JpMethod
 import net.typho.parsing_util.StringView
 import java.text.AttributedCharacterIterator
 import java.text.AttributedString
 
 open class JavaCompilerStyling : Styling {
     @JvmField
-    protected val lexer = JavaLexer()
+    protected val lexer = _root_ide_package_.net.typho.compilation_util.java.lexer.JavaLexer()
     @JvmField
-    protected val tokens = mutableListOf<JlToken>()
+    protected val tokens = mutableListOf<net.typho.compilation_util.java.lexer.JlToken>()
     @JvmField
-    protected var parsed: JpFile? = null
+    protected var parsed: net.typho.compilation_util.java.parser.JpFile? = null
 
     override fun update(text: CharSequence, defaultAttributes: Map<AttributedCharacterIterator.Attribute, Any>): List<AttributedCharacterIterator> {
         tokens.clear()
         lexer.process(text, tokens)
-        parsed = JavaParser.parse(tokens)
+        parsed = _root_ide_package_.net.typho.compilation_util.java.parser.JavaParser.parse(tokens)
 
         return buildList {
             var textStart = 0
@@ -97,7 +95,7 @@ open class JavaCompilerStyling : Styling {
                                         is JpField -> {
                                             style(
                                                 attribute.name.text.range,
-                                                if (attribute.modifiers.any { it.type == KeywordType.STATIC }) Styling.staticProperty else Styling.instanceProperty
+                                                if (attribute.access.any { it.type == JlKeywordType.STATIC }) Styling.staticProperty else Styling.instanceProperty
                                             )
                                         }
                                         is JpMethod -> {
