@@ -16,7 +16,8 @@ dependencies {
     implementation("com.formdev:flatlaf:3.8")
     implementation("net.typho:maven_util:1.5.2")
     implementation("net.typho:parsing_util:2.0.3")
-    implementation(project(":compilation_util"))
+    implementation("net.typho:compilation_util:1.0.0")
+    implementation("net.typho:gui_util:1.0.0")
 }
 
 kotlin {

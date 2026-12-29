@@ -4,3 +4,5 @@ plugins {
 rootProject.name = "aga_editor"
 
 includeBuild("../compilation_util")
+includeBuild("../rendering_util")
+includeBuild("../gui_util")
