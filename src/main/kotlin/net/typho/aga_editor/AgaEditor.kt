@@ -1,69 +1,58 @@
 package net.typho.aga_editor
 
-import com.formdev.flatlaf.FlatDarkLaf
-import com.formdev.flatlaf.util.SystemFileChooser
-import net.typho.aga_editor.window.editor.MultiFileEditorPane
-import net.typho.aga_editor.window.file_tree.FileTree
-import java.awt.BorderLayout
-import java.awt.Dimension
-import java.awt.event.ActionEvent
-import javax.imageio.ImageIO
-import javax.swing.*
+import net.typho.aga_editor.window.editor.JavaTextEditor
+import net.typho.gui_util.resources.ResourceLoader
+import net.typho.gui_util.tree.GuiTextEditor
+import net.typho.gui_util.tree.GuiWindow
+import net.typho.rendering_util.glfw.GlfwInit
+import net.typho.standard_util.gui.GuiRect
+import net.typho.standard_util.gui.GuiSize
+import org.lwjgl.glfw.GLFW.glfwSwapInterval
+import org.lwjgl.opengl.GL11.GL_BLEND
+import org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA
+import org.lwjgl.opengl.GL11.GL_SRC_ALPHA
+import org.lwjgl.opengl.GL11.glBlendFunc
+import org.lwjgl.opengl.GL11.glEnable
 import kotlin.io.path.Path
 import kotlin.io.path.absolute
+import kotlin.io.path.readText
 
-object AgaEditor {
-    init {
-        FlatDarkLaf.setup()
+fun String.normalizeLineSeparators(): String {
+    if (!contains('\r')) {
+        return this
     }
 
-    @JvmField
-    val window = JFrame()
+    return lineSequence().joinToString(separator = "\n")
+}
 
-    fun readImage(path: String) = ImageIO.read(AgaEditor::class.java.classLoader.getResourceAsStream(path))
+object AgaEditor {
+    @JvmField
+    val window = GuiWindow(GuiSize.Impl(1280, 800), "Aga Editor", ResourceLoader.FromClassLoader(Thread.currentThread().contextClassLoader))
 
     @JvmStatic
     fun main(args: Array<String>) {
-        UIManager.put("TitlePane.iconSize", Dimension(24, 24))
-        UIManager.put("TitlePane.centerTitle", true)
-        UIManager.put("defaultFont", UIManager.getFont("monospaced.font"))
-        UIManager.put("FlatLaf.experimental.tree.widePathForLocation", true)
-
-        window.title = "Aga Editor"
-        window.iconImages = listOf(150, 100, 75, 50, 30).map { res -> readImage("icons/aga_${res}x${res}.png") }
-        window.minimumSize = Dimension(1280, 800)
-        window.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
-        window.setLocationRelativeTo(null)
-
         val sandbox = Path("sandbox").absolute()
+        val testFile = sandbox.parent.parent.resolve("compilation_util").resolve("tests").resolve("JavaTest.java")
 
-        window.contentPane.layout = BorderLayout()
-
-        val editor = MultiFileEditorPane()
-        val files = FileTree(sandbox, editor::open)
-
-        window.contentPane.add(files, BorderLayout.WEST)
-        window.contentPane.add(editor, BorderLayout.CENTER)
-
-        val menuBar = JMenuBar()
-        menuBar.add(JMenu("File").also { menu ->
-            menu.add(JMenuItem(object : AbstractAction("Open") {
-                override fun actionPerformed(e: ActionEvent) {
-                    val chooser = SystemFileChooser()
-                    val result = chooser.showOpenDialog(menu)
-
-                    if (result == SystemFileChooser.APPROVE_OPTION) {
-                        editor.open(chooser.selectedFile.toPath())
-                    }
-                }
-            }))
-        })
-        window.jMenuBar = menuBar
+        window.children.add(
+            JavaTextEditor(
+                window.theme.getFont(window.guiContext),
+                testFile.readText().normalizeLineSeparators()
+            ).also {
+                it.bounds = GuiRect.Size(5000, 5000)
+            }
+        )
 
         // TODO
-        editor.open(sandbox.parent.parent.resolve("compilation_util").resolve("tests").resolve("JavaTest.java"))
+        glEnable(GL_BLEND)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+        glfwSwapInterval(1)
 
-        window.isVisible = true
-        window.toFront()
+        while (!window.shouldClose()) {
+            window.update()
+        }
+
+        window.close()
+        GlfwInit.close()
     }
 }
